@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CipherOps Copilot case study</title>
+<meta name="description" content="A seven-step case study: the operations problems found in cohort programs, the research behind them, and the working prototype built to address them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@700;800&family=Source+Serif+4:wght@600&display=swap">
+<style>
+/* Blueprint look, following the supplied diagram: cream paper, slate ink, one blue and one amber for the two kinds of work. */
+:root {
+  --paper: #f2efe8; --paper2: #eae7de; --card: #f8f6f0; --ink: #2d3a57; --ink2: #44516f; --muted: #5b6579; --line: #c6c9d1;
+  --blue: #2b5fd9; --amber: #dfa32a; --good: #1f7a45;
+  --fd: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif; --fb: "Public Sans", "Segoe UI", system-ui, sans-serif; --fs: "Source Serif 4", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.65 var(--fb); }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font: 800 clamp(30px, 5vw, 52px)/1.05 var(--fd); letter-spacing: -.025em; text-wrap: balance; max-width: 18ch; }
+h2 { font: 800 clamp(24px, 3.2vw, 34px)/1.12 var(--fd); letter-spacing: -.02em; text-wrap: balance; }
+h3 { font: 700 17px/1.3 var(--fd); }
+a { color: var(--blue); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 0; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-block: 20px; }
+.brand { font: 800 17px var(--fd); color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+.mark { width: 24px; height: 24px; border: 3px solid var(--amber); border-radius: 3px; position: relative; }
+.mark::after { content: ""; position: absolute; inset: 3px; border: 2px solid var(--blue); }
+.btn { display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 8px; font: 600 14.5px var(--fb); text-decoration: none; border: 2px solid var(--ink); color: var(--ink); background: transparent; }
+.btn:hover { background: var(--paper2); }
+.btn.solid { background: var(--ink); color: var(--paper); }
+.btn.solid:hover { background: var(--ink2); }
+.hero { padding-block: 28px 8px; display: flex; flex-direction: column; gap: 18px; }
+.hero p { max-width: 62ch; color: var(--muted); font-size: 17.5px; }
+.who { color: var(--ink); font-weight: 600; }
+
+/* ----- blueprint diagram ----- */
+.bp { margin-top: 18px; }
+.bp svg { display: block; width: 100%; height: auto; }
+.bp a { cursor: pointer; text-decoration: none; }
+.bp .box { fill: #ecebe4; stroke: var(--ink2); stroke-width: 5; }
+.bp .inner { fill: #f8f7f2; stroke: var(--ink2); stroke-width: 2.5; }
+.bp .diag { stroke: var(--ink2); stroke-width: 2.5; }
+.bp .plate { fill: #d8d6cf; stroke: var(--ink2); stroke-width: 2.5; }
+.bp .num { font: 600 88px var(--fs); fill: var(--ink); text-anchor: middle; }
+.bp .lab { font: 600 20px var(--fb); fill: var(--ink); text-anchor: middle; }
+.bp .pipe-o { fill: none; stroke: var(--ink2); stroke-width: 15; stroke-linejoin: miter; }
+.bp .pipe-i { fill: none; stroke: #d3d5dc; stroke-width: 5; }
+.bp .arrow { fill: var(--ink2); }
+.bp .dim { stroke: #9fa4b1; stroke-width: 1.6; fill: none; }
+.bp .phase { font: 500 15px var(--fb); fill: var(--muted); text-anchor: middle; letter-spacing: .06em; text-transform: uppercase; }
+.bp a:hover .box, .bp a:focus-visible .box { stroke: var(--blue); }
+.bp a:focus-visible { outline: none; }
+.bp-list { display: none; }
+.bp-list a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--card); border: 2.5px solid var(--ink2); border-radius: 4px; text-decoration: none; color: var(--ink); font-weight: 600; }
+.bp-list b { font: 600 34px/1 var(--fs); min-width: 28px; }
+.bp-list ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+/* ----- steps ----- */
+.step { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 40px; padding-block: 60px; border-top: 2px solid var(--line); scroll-margin-top: 8px; }
+.panel { position: sticky; top: 24px; align-self: start; width: 150px; height: 150px; border: 5px solid var(--ink2); background: var(--paper2); display: grid; place-items: center; }
+.panel::before { content: ""; position: absolute; inset: 11px; border: 2.5px solid var(--ink2); background: var(--card); }
+.panel b { position: relative; font: 600 76px/1 var(--fs); color: var(--ink); }
+.panel i { position: absolute; left: 44px; right: 44px; bottom: 21px; height: 8px; background: var(--amber); }
+.panel.blue i { background: var(--blue); }
+.body { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.body > p, .body li { max-width: 68ch; }
+.lead { font-size: 18px; }
+.note { background: #e6ebf8; padding: 14px 18px; border-radius: 6px; max-width: 68ch; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 6px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { text-wrap: balance; }
+.card .tag { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.built { padding-top: 10px; border-top: 1.5px solid var(--line); }
+ul.plain, ol.plain { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.tw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--card); }
+th, td { text-align: left; padding: 11px 14px; border: 1.5px solid var(--line); vertical-align: top; }
+th { font: 700 14px var(--fd); background: var(--paper2); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.stat { background: var(--card); border: 2px solid var(--line); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.stat b { font: 600 52px/1 var(--fs); color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 14.5px; }
+.src li { margin: 4px 0; }
+.foot { padding-block: 34px 60px; border-top: 2px solid var(--line); color: var(--muted); display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .bp svg { display: none; }
+  .bp-list { display: block; }
+  .step { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: 44px; }
+  .panel { position: relative; width: 104px; height: 104px; border-width: 4px; }
+  .panel::before { inset: 8px; }
+  .panel b { font-size: 52px; }
+  .panel i { left: 30px; right: 30px; bottom: 15px; height: 6px; }
+  .g2, .g3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 440px) { .bp-list ol { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="index.html#today"><span class="mark" aria-hidden="true"></span>CipherOps Copilot</a>
+    <a class="btn solid" href="index.html#today">Open the app</a>
+  </header>
+
+  <section class="hero">
+    <h1>Seven steps from problem to prototype</h1>
+    <p>How I would make the daily work of a cohort operations associate easier, what I read to find the problems, and the working prototype I built to show it. Select any step to jump to it.</p>
+    <div class="bp" id="bp">
+      <svg id="bp-svg" viewBox="0 150 1500 625" role="img" aria-label="Diagram of the seven steps in three phases. Steps 1 and 2 are the foundation, 3 and 4 the core structure, 5 to 7 the consolidation."></svg>
+      <nav class="bp-list" aria-label="The seven steps"><ol>
+        <li><a href="#step-1"><b>1</b>Introduction</a></li><li><a href="#step-2"><b>2</b>Problem statement</a></li><li><a href="#step-3"><b>3</b>Role and responsibilities</a></li><li><a href="#step-4"><b>4</b>Tech and methodology</a></li><li><a href="#step-5"><b>5</b>Challenges faced</a></li><li><a href="#step-6"><b>6</b>Results and impact</a></li><li><a href="#step-7"><b>7</b>Learning and future scope</a></li>
+      </ol></nav>
+    </div>
+  </section>
+
+  <!-- 1 -->
+  <section class="step" id="step-1"><div class="panel"><b>1</b><i></i></div>
+    <div class="body"><h2>Introduction</h2>
+      <p class="lead">I am <span class="who" data-profile="name">Your Name</span>. From 27 July to 25 September 2026 I worked as an Operations Intern on the Research Team at Springworks.</p>
+      <p>The work was company research, finding and verifying HR contact details, calling verified numbers and following up until each case was closed. It taught me background verification, professional phone communication and case management.</p>
+      <p>The CipherSchools Operations Associate role needs the same habits at a larger scale: keep data accurate, follow every issue to closure, and talk calmly to mentors, students and university staff. It also asks for someone who uses AI tools to remove repeat work. So before the interview I built a working prototype of how I would run the day.</p>
+      <div class="note">CipherOps Copilot is my own independent project. It is not a CipherSchools product, and every student, mentor and ticket in it is invented.</div>
+    </div></section>
+
+  <!-- 2 -->
+  <section class="step" id="step-2"><div class="panel"><b>2</b><i></i></div>
+    <div class="body"><h2>Problem statement</h2>
+      <p class="lead">I read the job description line by line, then read how other EdTech teams and researchers describe the same problems. Five kept coming up.</p>
+      <div class="note">CipherSchools is described publicly as a <a href="https://internshala.com/company/cipherschools-1594709372/" target="_blank" rel="noopener">Chandigarh-based company running live online tech programs for college students</a>. I found nothing public about its internal tools. So these are problems to check on real data, not claims about how you work today.</div>
+      <div class="grid g2">
+        <article class="card"><h3>The day is scattered</h3><p>Batches, mentors, tests, tickets and partners each have their own list. Comparable roles at <a href="https://jobs.weekday.works/operations-manager-at-edureka-wkdy2yyrfz" target="_blank" rel="noopener">Edureka</a> and <a href="https://www.edtech.com/jobs/learning-operations-manager-2754" target="_blank" rel="noopener">Uplimit</a> cover batch planning, attendance, learner support and partner contact, and Uplimit stresses reusable playbooks and checklists.</p><p class="built"><b>Built:</b> <a href="index.html#today">Today</a>, one prioritised task list built from every module's alerts, with an end-of-day handover note.</p></article>
+        <article class="card"><h3>Result sheets go out with errors</h3><p>A <a href="https://arxiv.org/pdf/1602.02601" target="_blank" rel="noopener">review of spreadsheet research</a> reports errors in 94% of 85 inspected operational spreadsheets. Individual reviewers found about 60% of errors on average, and in one study teams of three found 83%.</p><p class="built"><b>Built:</b> <a href="index.html#test-guardian">Test guardian</a>, a checker plus a release gate that needs a different reviewer and resets if the sheet changes.</p></article>
+        <article class="card"><h3>Students drift away unnoticed</h3><p><a href="https://www.disco.co/blog/fixing-drop-off-cohort-courses-edd-program-insights" target="_blank" rel="noopener">Disco</a> treats drop-off as a design problem and recommends early flags. In a <a href="https://www.eurekalert.org/news-releases/1000492" target="_blank" rel="noopener">university pilot with 581 students</a>, dropout was 12 percentage points lower than for students outside the program. Its model required several consecutive days at risk before flagging, to avoid false alarms.</p><p class="built"><b>Built:</b> <a href="index.html#early-warning">Early warning</a>, with stages, a two-classes-in-a-row rule, 48-hour follow-ups and escalation.</p></article>
+        <article class="card"><h3>Tickets stall at handoffs</h3><p><a href="https://front.com/blog/sla-best-practices" target="_blank" rel="noopener">Front's SLA guide</a> recommends priority levels, clear ownership and keeping context when work changes hands, so nobody rebuilds the story.</p><p class="built"><b>Built:</b> <a href="index.html#tickets">Tickets</a>, with triage, SLA timers, reassignment and a handover log that travels with each ticket.</p></article>
+        <article class="card"><h3>The same messages are typed again and again</h3><p>Onboarding, reminders and updates repeat for every batch. <a href="https://blog.learnyst.com/top-strategies-for-handling-dropouts-in-cohort-based-learning-programs" target="_blank" rel="noopener">Learnyst</a> lists clear expectations at onboarding and regular check-ins among its strategies, and each one is more writing for the team.</p><p class="built"><b>Built:</b> <a href="index.html#registrations">Registrations</a>, <a href="index.html#message-studio">Message Studio</a> and <a href="index.html#partner-reports">Partner reports</a>.</p></article>
+        <article class="card"><h3>Why it matters</h3><p>On one course platform, <a href="https://www.ruzuku.com/learn/articles/cohort-vs-self-paced-completion-study" target="_blank" rel="noopener">scheduled cohort courses were completed 53.4% of the time against 41.9% for open self-paced courses</a>. That data is observational, so it does not prove cohorts cause the gap. It does suggest that running a cohort well is where the value is.</p></article>
+      </div>
+    </div></section>
+
+  <!-- 3 -->
+  <section class="step" id="step-3"><div class="panel blue"><b>3</b><i></i></div>
+    <div class="body"><h2>Role and responsibilities</h2>
+      <p class="lead">This was a one-person project. I was the researcher, designer, builder and tester.</p>
+      <ul class="plain"><li>Read the job description and three similar roles, and grouped the duties into the five problems above.</li><li>Designed one feature per problem and wrote the rules, such as SLA hours and the risk score, before building anything.</li><li>Built the prototype and tested each flow with deliberately planted mistakes.</li><li>Wrote the documentation, the privacy approach and this page.</li></ul>
+      <div class="tw"><table><thead><tr><th>Job description</th><th>What I built</th><th>Where</th></tr></thead><tbody>
+        <tr><td>Manage registrations, batches and schedules</td><td>Duplicate and invalid-contact checks, batch assignment by seats, waitlist</td><td><a href="index.html#registrations">Registrations</a></td></tr>
+        <tr><td>Coordinate with mentors</td><td>Check-in commands, a 10-minute late alert, daily update message</td><td><a href="index.html#mentors">Mentors</a></td></tr>
+        <tr><td>Handle tests and check reports for errors</td><td>Result checker and two-person release gate</td><td><a href="index.html#test-guardian">Test guardian</a></td></tr>
+        <tr><td>Resolve issues to closure</td><td>Triage, SLA timers, handover log, reassignment</td><td><a href="index.html#tickets">Tickets</a></td></tr>
+        <tr><td>Build reports in Sheets</td><td>Batch scorecard, weekly report, partner reports. Apps Script file for the Sheets version</td><td><a href="index.html#overview">Overview</a>, <a href="index.html#partner-reports">Partner reports</a></td></tr>
+        <tr><td>Analyse data and suggest improvements</td><td>Early-warning stages, feedback themes with fixes</td><td><a href="index.html#early-warning">Early warning</a>, <a href="index.html#feedback">Feedback</a></td></tr>
+        <tr><td>Improve and document processes</td><td>Prompt library and step-by-step procedures</td><td><a href="index.html#playbook">Playbook</a></td></tr>
+        <tr><td>Use AI tools and prompt engineering</td><td>Optional Gemini for triage, drafts, feedback and questions, with redaction</td><td><a href="index.html#settings">Settings</a></td></tr>
+      </tbody></table></div>
+    </div></section>
+
+  <!-- 4 -->
+  <section class="step" id="step-4"><div class="panel blue"><b>4</b><i></i></div>
+    <div class="body"><h2>Tech and methodology</h2>
+      <div class="grid g2">
+        <article class="card"><h3>Stack, all free</h3><ul class="plain"><li>Plain HTML, CSS and JavaScript. No server, so it runs on GitHub Pages.</li><li>Data is stored in the browser, and it is synthetic.</li><li>Gemini API on the free tier, optional, using your own key from the browser.</li><li>A Google Sheets and Apps Script path for the real system, in <code>apps-script/triage.gs</code>.</li></ul></article>
+        <article class="card"><h3>Rules I set first</h3><ul class="plain"><li>Ticket limits: P1 4 hours, P2 12 hours, P3 24 hours.</li><li>Risk score: 40% attendance gap, 40% test gap, up to 20 points for consecutive absences.</li><li>A student is confirmed at risk after high risk on two classes in a row.</li><li>Follow up after 48 hours. Escalate after two failed attempts.</li><li>Results release only after a different person signs off.</li></ul></article>
+      </div>
+      <h3>Method</h3>
+      <ol class="plain"><li>Research the role and its known problems.</li><li>Map each job-description line to a feature.</li><li>Write the rule for each feature.</li><li>Build it.</li><li>Test it with planted mistakes, in a real browser.</li><li>Document how it works and what it cannot do.</li></ol>
+      <h3>How AI is used</h3>
+      <ul class="plain"><li>Every feature works with plain rules. Gemini is an optional upgrade.</li><li>AI drafts and suggests. A person reviews before anything is sent.</li><li>Emails, phone numbers, roll numbers and known names are removed before text leaves the browser. Questions to Gemini carry totals only.</li><li>If Gemini fails or answers in the wrong format, the app falls back to the rule-based result.</li></ul>
+    </div></section>
+
+  <!-- 5 -->
+  <section class="step" id="step-5"><div class="panel"><b>5</b><i></i></div>
+    <div class="body"><h2>Challenges faced</h2>
+      <div class="grid g2">
+        <article class="card"><h3>No real data</h3><p>I cannot use real students. I built a synthetic set and planted known mistakes in it, so each check can be proven by finding exactly what was planted.</p></article>
+        <article class="card"><h3>Free AI has privacy terms</h3><p><a href="https://ai.google.dev/terms" target="_blank" rel="noopener">Google's terms for the free Gemini API</a> say prompts and replies can be used to improve its products and may be reviewed by people, and ask users not to send personal information. So the app redacts first, sends totals instead of records, and the Settings page says all of this before a key is added.</p></article>
+        <article class="card"><h3>A static site cannot hide a key</h3><p>Anything in the page files is public. So the app asks each user for their own key, keeps it in the browser only, and never puts it in the repository.</p></article>
+        <article class="card"><h3>False alarms</h3><p>A call list that is too long does not get worked. Requiring risk on two classes in a row, as the university pilot did, keeps calls for students who really need them. Students with a first warning get a friendly message instead.</p></article>
+        <article class="card"><h3>One reviewer is not enough</h3><p>The research says one person misses a lot. So the release gate needs a different reviewer, and any edit to the sheet cancels the sign-off.</p></article>
+        <article class="card"><h3>What I have and have not verified</h3><p>The flows were tested in a headless browser. The Gemini features were tested against a mock of the API, which let me check exactly what is sent. I have not measured them against the live service in this build, so I test them with my own key before relying on them.</p></article>
+      </div>
+    </div></section>
+
+  <!-- 6 -->
+  <section class="step" id="step-6"><div class="panel blue"><b>6</b><i></i></div>
+    <div class="body"><h2>Results and impact</h2>
+      <p class="lead">These numbers come from the prototype running on its own sample data, calculated when this page loads. They show what it does. They are not savings measured in a real team.</p>
+      <div class="stats" id="stats"></div>
+      <p id="manual" hidden class="note"></p>
+      <p id="tested"></p>
+      <div class="note">I have not measured time saved on real work, so I do not claim it. In the first weeks I would time the three most repeated tasks by hand, then again with the tools, on real sheets.</div>
+    </div></section>
+
+  <!-- 7 -->
+  <section class="step" id="step-7"><div class="panel blue"><b>7</b><i></i></div>
+    <div class="body"><h2>Learning and future scope</h2>
+      <div class="grid g2">
+        <article class="card"><h3>What I learned</h3><ul class="plain"><li>Errors hide from the person who made them, so checking needs a second person and a rule.</li><li>An early warning is only useful if it is short and triggers a clear next step.</li><li>AI is best at drafting and summarising. People should still decide.</li><li>A handover log removes a lot of repeated questions.</li></ul></article>
+        <article class="card"><h3>What I would do next</h3><ul class="plain"><li>Check each rule against your real sheets and ticket history, and change the categories and limits to match how you work.</li><li>Move the logic into Google Sheets and Apps Script, where the team already works.</li><li>Pilot with one batch for two weeks.</li><li>Measure time per task, tickets past SLA, and the share of at-risk students reached within 48 hours.</li></ul></article>
+      </div>
+      <h3>Questions I would ask in my first week</h3>
+      <ul class="plain"><li>Which three tasks take the most time each week?</li><li>Where do results, attendance and tickets live today, and who edits them?</li><li>What counts as at risk for you, and who follows up?</li><li>What do university coordinators ask for most often?</li></ul>
+      <div class="row"><a class="btn solid" href="index.html#today">Open the app</a><a class="btn" href="index.html#test-guardian">Try the result checker</a></div>
+    </div></section>
+
+  <footer class="foot">
+    <h3>Sources</h3>
+    <ul class="plain src">
+      <li><a href="https://internshala.com/company/cipherschools-1594709372/" target="_blank" rel="noopener">CipherSchools company profile (Internshala)</a></li>
+      <li><a href="https://jobs.weekday.works/operations-manager-at-edureka-wkdy2yyrfz" target="_blank" rel="noopener">Operations Manager role at Edureka</a></li>
+      <li><a href="https://www.edtech.com/jobs/learning-operations-manager-2754" target="_blank" rel="noopener">Learning Operations Manager role at Uplimit</a></li>
+      <li><a href="https://arxiv.org/pdf/1602.02601" target="_blank" rel="noopener">What We Don't Know About Spreadsheet Errors Today (arXiv)</a></li>
+      <li><a href="https://www.disco.co/blog/fixing-drop-off-cohort-courses-edd-program-insights" target="_blank" rel="noopener">Fixing drop-off in cohort courses (Disco)</a></li>
+      <li><a href="https://www.eurekalert.org/news-releases/1000492" target="_blank" rel="noopener">AI early warning system for online students (UOC, EurekAlert)</a></li>
+      <li><a href="https://front.com/blog/sla-best-practices" target="_blank" rel="noopener">SLA best practices (Front)</a></li>
+      <li><a href="https://blog.learnyst.com/top-strategies-for-handling-dropouts-in-cohort-based-learning-programs" target="_blank" rel="noopener">Strategies for handling dropouts in cohort programs (Learnyst)</a></li>
+      <li><a href="https://www.ruzuku.com/learn/articles/cohort-vs-self-paced-completion-study" target="_blank" rel="noopener">Cohort vs self-paced completion study (Ruzuku)</a></li>
+      <li><a href="https://ai.google.dev/terms" target="_blank" rel="noopener">Gemini API additional terms of service</a></li>
+    </ul>
+    <p>Figures are quoted from these pages as I read them. Check the originals before reusing them.</p>
+  </footer>
+</div>
+
+<script src="js/data.js"></script>
+<script>
+/* Edit this block to personalise the page. */
+var PROFILE = { name: 'Your Name', manualCheckMinutes: null /* set to the minutes it took you to check the messy sample sheet by hand */ };
+var TEST_COUNT = 111; /* checks in tests/e2e.js at the time of writing */
+
+(function () {
+  'use strict';
+  /* ----- profile ----- */
+  document.querySelectorAll('[data-profile="name"]').forEach(function (n) { n.textContent = PROFILE.name; });
+
+  /* ----- blueprint diagram ----- */
+  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('bp-svg'), W = 190, Hh = 205;
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (parent) parent.appendChild(e); return e; }
+  var boxes = [
+    { n: 1, x: 95, y: 250, l: ['Introduction'], c: 'amber' }, { n: 2, x: 288, y: 530, l: ['Problem', 'Statement'], c: 'amber' },
+    { n: 3, x: 472, y: 250, l: ['Role &', 'Responsibilities'], c: 'blue' }, { n: 4, x: 667, y: 530, l: ['Tech &', 'Methodology'], c: 'amber' },
+    { n: 5, x: 862, y: 250, l: ['Challenges', 'Faced'], c: 'amber' }, { n: 6, x: 1050, y: 530, l: ['Results &', 'Impact'], c: 'blue' },
+    { n: 7, x: 1255, y: 530, l: ['Learning &', 'Future Scope'], c: 'blue' }
+  ];
+  var pipes = ['M190 455 V632 H278', 'M478 632 H567 V464', 'M662 352 H762 V524', 'M857 632 H957 V464', 'M1052 352 H1145 V524', 'M1145 352 H1350 V524'];
+  var heads = ['278,620 292,632 278,644', '555,476 567,462 579,476', '750,512 762,526 774,512', '945,476 957,462 969,476', '1133,512 1145,526 1157,512', '1338,512 1350,526 1362,512'];
+  var ph = [[95, 455, 'Phase 1: Foundation'], [472, 857, 'Phase 2: Core structure'], [862, 1445, 'Phase 3: Consolidation']];
+  ph.forEach(function (p) {
+    el('path', { d: 'M' + p[0] + ' 196 H' + p[1] + ' M' + p[0] + ' 186 V206 M' + p[1] + ' 186 V206', 'class': 'dim' }, svg);
+    el('text', { x: (p[0] + p[1]) / 2, y: 176, 'class': 'phase' }, svg).textContent = p[2];
+  });
+  pipes.forEach(function (d) { el('path', { d: d, 'class': 'pipe-o' }, svg); });
+  pipes.forEach(function (d) { el('path', { d: d, 'class': 'pipe-i' }, svg); });
+  heads.forEach(function (p) { el('polygon', { points: p, 'class': 'arrow' }, svg); });
+  boxes.forEach(function (b) {
+    var a = el('a', { href: '#step-' + b.n, 'aria-label': 'Step ' + b.n + ': ' + b.l.join(' ') }, svg), g = el('g', {}, a), x = b.x, y = b.y, i = 20;
+    el('rect', { x: x, y: y, width: W, height: Hh, 'class': 'box' }, g);
+    el('rect', { x: x + i, y: y + i, width: W - 2 * i, height: Hh - 2 * i, 'class': 'inner' }, g);
+    [[x, y, x + i, y + i], [x + W, y, x + W - i, y + i], [x, y + Hh, x + i, y + Hh - i], [x + W, y + Hh, x + W - i, y + Hh - i]].forEach(function (c) { el('line', { x1: c[0], y1: c[1], x2: c[2], y2: c[3], 'class': 'diag' }, g); });
+    el('rect', { x: x + 55, y: y + Hh, width: 80, height: 12, 'class': 'plate' }, g);
+    el('text', { x: x + W / 2, y: y + 96, 'class': 'num' }, g).textContent = b.n;
+    b.l.forEach(function (t, k) {
+      var tx = el('text', { x: x + W / 2, y: y + (b.l.length === 1 ? 138 : 124) + k * 26, 'class': 'lab' }, g); tx.textContent = t;
+      try { if (tx.getComputedTextLength() > 148) { tx.setAttribute('textLength', 148); tx.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { /* hidden on small screens */ }
+    });
+    el('rect', { x: x + 62, y: y + 170, width: 66, height: 9, fill: b.c === 'blue' ? '#2b5fd9' : '#dfa32a' }, g);
+  });
+
+  /* ----- live numbers from the prototype's own logic ----- */
+  var O = window.Ops, now = Date.now(), st = O.seedState(now), S = O.buildStudents();
+  var g = O.runChecks(st.f['gd-in'], 50, S), reg = O.checkRegistrations(st.f['rg-in'], S);
+  var conf = S.filter(function (s) { return O.warnStatus(s) === 'Confirmed'; }).length, watch = S.filter(function (s) { return O.warnStatus(s) === 'Watch'; }).length;
+  var tasks = O.buildRunSheet({ students: S, tickets: st.tickets, mentors: st.mentors, clock: st.clock, now: now, outcomes: st.outcomes, done: {}, manual: [], gate: { step: 'blocked', errors: g.errors, test: 'Test 2', reviewer: '' }, regIssues: reg.counts.fix + reg.counts.dup + reg.counts.wait, partnerSent: {}, newStudents: [] });
+  var stats = [
+    [g.errors + ' + ' + g.warns, 'errors and items to confirm found in a ' + g.count + '-row result sheet, in one click. Every planted mistake was caught.'],
+    [reg.counts.ready + ' of ' + reg.counts.total, 'registration rows are clean. The rest are flagged with the reason, such as a duplicate, a bad phone number or a full batch.'],
+    [tasks.length, 'tasks put in priority order on the Today page from live alerts across all modules, with no typing.'],
+    [(conf + watch) + ' to ' + conf, 'students flagged for attention, narrowed to ' + conf + ' who need a call today. The other ' + watch + ' get a message first.']
+  ];
+  document.getElementById('tested').textContent = 'The flows are covered by ' + TEST_COUNT + ' automated browser checks, included in the tests folder of the project. They include the release gate and the filter that removes personal details before text goes to the AI.';
+  document.getElementById('stats').innerHTML = stats.map(function (s) { return '<div class="stat"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('');
+  if (PROFILE.manualCheckMinutes) { var m = document.getElementById('manual'); m.hidden = false; m.textContent = 'I timed myself checking the messy sample sheet by hand. It took ' + PROFILE.manualCheckMinutes + ' minutes. The tool lists every problem in a single click.'; }
+})();
+</script>
+</body>
+</html>

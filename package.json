@@ -1,0 +1,13 @@
+{
+  "name": "cipherops-copilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Operations workspace for cohort programs. Static site, synthetic data.",
+  "scripts": {
+    "test": "node tests/e2e.js",
+    "smoke": "node tests/smoke.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
