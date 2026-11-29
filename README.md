@@ -1,6 +1,6 @@
 # CipherOps Copilot
 
-An operations workspace for running cohort-based programs, built as a portfolio project for an Operations Associate role. It is an independent project, not a CipherSchools product.
+An operations workspace for running cohort-based programs
 
 **Every student, mentor and ticket in it is invented.** There is no real personal data in this project.
 
